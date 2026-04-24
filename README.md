@@ -20,14 +20,17 @@ Directory names are derived from the triggering tmux pane's current path and tru
 scripts/
   ai-cli-status-hook.sh          # Main hook: CLI event JSON -> tmux rename-window
   ai-cli-restore-if-stale.sh     # Lazy cleanup for stale AI labels
+  ai-cli-tmux-init.sh            # Idempotent tmux config initializer
 opencode/plugins/
   tmux-status.js                 # opencode plugin -> main hook events
 examples/
   tmux.conf.snippet              # tmux hooks to add manually
+  tmux.full.example.conf         # Full tmux config example with this integration
+  tmux-init.example.sh           # Example end-to-end install + tmux init flow
   codex-hooks.json               # Example ~/.codex/hooks.json
   claude-settings-hooks.json     # hooks block to merge into ~/.claude/settings.json
   opencode.json                  # Minimal opencode config schema example
-install.sh                       # Copies scripts/plugins, does not overwrite main configs
+install.sh                       # Copies scripts/plugins, does not modify main configs
 ```
 
 ## Install
@@ -38,17 +41,40 @@ cd tmux-ai-cli-status
 ./install.sh
 ```
 
-Then merge the examples manually:
+Then initialize tmux config automatically:
+
+```bash
+~/.config/tmux/scripts/ai-cli-tmux-init.sh
+```
+
+The initializer is idempotent. It writes this managed file:
+
+```bash
+~/.config/tmux/conf.d/ai-cli-status.conf
+```
+
+and appends a `source-file` block to `~/.config/tmux/tmux.conf` if it is missing.
+If a tmux server is already running, the script reloads the config automatically.
+
+For a non-default tmux config path, set `TMUX_CONFIG`:
+
+```bash
+TMUX_CONFIG="$HOME/.tmux.conf" ~/.config/tmux/scripts/ai-cli-tmux-init.sh
+```
+
+If you prefer manual setup, merge the snippet yourself instead:
 
 ```bash
 cat examples/tmux.conf.snippet >> ~/.config/tmux/tmux.conf
-```
-
-Reload tmux:
-
-```bash
 tmux source-file ~/.config/tmux/tmux.conf
 ```
+
+For a complete example flow, see `examples/tmux-init.example.sh`.
+
+For a full tmux setup example, see `examples/tmux.full.example.conf`. It includes
+general tmux ergonomics, plugin settings, status bar settings, and this project's
+AI CLI status hooks. Treat it as a reference instead of copying it blindly unless
+you also use the same prefix key, plugins, and terminal features.
 
 ## Codex Setup
 
@@ -98,6 +124,8 @@ Instead, `examples/tmux.conf.snippet` wires a lazy cleanup script into tmux hook
 
 When a tmux window still has an AI label but no AI CLI process remains in that window, the cleanup script restores `automatic-rename` and `allow-rename`.
 
+`scripts/ai-cli-tmux-init.sh` installs the same tmux hook configuration into a managed `conf.d` file, so you can either run the initializer or copy the snippet manually.
+
 ## Manual Test
 
 Inside a tmux pane:
@@ -124,5 +152,9 @@ Remove the copied files and manually delete the snippet/hooks you merged:
 ```bash
 rm -f ~/.config/tmux/scripts/ai-cli-status-hook.sh
 rm -f ~/.config/tmux/scripts/ai-cli-restore-if-stale.sh
+rm -f ~/.config/tmux/scripts/ai-cli-tmux-init.sh
+rm -f ~/.config/tmux/conf.d/ai-cli-status.conf
 rm -f ~/.config/opencode/plugins/tmux-status.js
 ```
+
+If you used the initializer, also remove the `tmux-ai-cli-status` source block from `~/.config/tmux/tmux.conf`.
