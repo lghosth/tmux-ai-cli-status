@@ -1,0 +1,13 @@
+# AI CLI tmux window label integration
+# Copy this snippet into ~/.config/tmux/tmux.conf, then reload tmux config.
+
+# Optional: highlight Claude Code / opencode panes when focused.
+is_claude="ps -o comm= -t '#{pane_tty}' 2>/dev/null | grep -q claude"
+is_opencode="ps -o comm= -t '#{pane_tty}' 2>/dev/null | grep -q opencode"
+set-hook -g pane-focus-in "if-shell \"$is_claude\" 'set -p pane-border-style fg=#b4befe; set -p pane-active-border-style fg=#b4befe,bold' \; if-shell \"$is_opencode\" 'set -p pane-border-style fg=#a6e3a1; set -p pane-active-border-style fg=#a6e3a1,bold' \; run-shell -b '$HOME/.config/tmux/scripts/ai-cli-restore-if-stale.sh \"#{pane_id}\"'"
+set-hook -g pane-focus-out "if-shell \"$is_claude\" 'set -p pane-border-style default; set -p pane-active-border-style default' \; if-shell \"$is_opencode\" 'set -p pane-border-style default; set -p pane-active-border-style default'"
+
+# Lazy cleanup for stale AI CLI labels.
+set-hook -g window-pane-changed "run-shell -b '$HOME/.config/tmux/scripts/ai-cli-restore-if-stale.sh \"#{pane_id}\"'"
+set-hook -g pane-exited "run-shell -b '$HOME/.config/tmux/scripts/ai-cli-restore-if-stale.sh \"#{window_id}\"'"
+set-hook -g pane-died "run-shell -b '$HOME/.config/tmux/scripts/ai-cli-restore-if-stale.sh \"#{window_id}\"'"
